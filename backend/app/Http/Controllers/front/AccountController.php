@@ -120,13 +120,30 @@ class AccountController extends Controller
                 },
                 'course.level',
                 'course.user:id,name',
+                'course.chapters' => function ($query) {
+                    $query->withCount(['lessons' => fn($q) => $q->where('status', 1)->whereNotNull('video')]);
+                },
             ])
             ->get();
 
-        $enrollments->map(function ($enrollment) {
+        $userId = $request->user()->id;
+
+        $enrollments->map(function ($enrollment) use ($userId) {
             $enrollment->course->rating = $enrollment->course->reviews_count > 0
                 ? number_format($enrollment->course->reviews_sum_rating / $enrollment->course->reviews_count, 1)
                 : '0.0';
+
+            $totalLessons = $enrollment->course->chapters->sum('lessons_count');
+
+            $completedLessonsCount = Activity::where([
+                'user_id'     => $userId,
+                'course_id'   => $enrollment->course_id,
+                'is_completed'=> 'yes',
+            ])->count();
+
+            $enrollment->progress = $totalLessons > 0
+                ? round(($completedLessonsCount / $totalLessons) * 100)
+                : 0;
         });
 
         return response()->json(['status' => 200, 'data' => $enrollments], 200);

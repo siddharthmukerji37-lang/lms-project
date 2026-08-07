@@ -3,6 +3,7 @@ import Layout from '../../common/Layout'
 import Accordion from 'react-bootstrap/Accordion';
 import { MdSlowMotionVideo } from "react-icons/md";
 import { IoMdCheckmarkCircleOutline } from "react-icons/io";
+import { BsExclamationCircle } from "react-icons/bs";
 import ProgressBar from 'react-bootstrap/ProgressBar';
 import { Link, useParams } from 'react-router-dom';
 import { apiUrl, token } from '../../common/Config';
@@ -13,9 +14,13 @@ function WatchCourse() {
   const [activeLesson, setActiveLesson] = useState(null);
   const [completedLessons, setCompletedLessons] = useState([]);
   const [progress, setProgress] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState(null);
   const params = useParams();
 
   const fetchCourse = async () => {
+    setLoading(true);
+    setErrorMessage(null);
     await fetch(`${apiUrl}/enroll/${params.id}`, {
       method: 'GET',
       headers: {
@@ -32,8 +37,16 @@ function WatchCourse() {
           setCompletedLessons(result.completedLessons ?? [])
           setProgress(result.progress)
         } else {
-          console.log("something went wrong");
+          setCourse(null);
+          setErrorMessage(result.message || 'This course is not available right now.');
         }
+      })
+      .catch(() => {
+        setCourse(null);
+        setErrorMessage('Something went wrong while loading this course. Please try again.');
+      })
+      .finally(() => {
+        setLoading(false);
       })
   }
 
@@ -56,7 +69,6 @@ function WatchCourse() {
       .then(res => res.json())
       .then(result => {
         if (result.status == 200) {
-         
         } else {
           console.log("something went wrong");
         }
@@ -94,12 +106,34 @@ function WatchCourse() {
 
   useEffect(() => {
     fetchCourse();
-  }, []);
+  }, [params.id]);
 
   return (
     <Layout>
       {
-        course &&
+        loading &&
+        <div className='text-center py-5 my-5'>
+          <div className='spinner-border text-primary' role='status' />
+          <p className='mt-3 text-muted'>Loading course…</p>
+        </div>
+      }
+
+      {
+        !loading && errorMessage &&
+        <div className='container my-5'>
+          <div className='text-center py-5' style={{ maxWidth: 480, margin: '0 auto' }}>
+            <BsExclamationCircle size={48} className='text-warning mb-3' />
+            <h4 className='mb-2'>No content available</h4>
+            <p className='text-muted mb-4'>{errorMessage}</p>
+            <Link to='/account/my-learning' className='btn btn-primary px-4'>
+              Back to My Learning
+            </Link>
+          </div>
+        </div>
+      }
+
+      {
+        !loading && !errorMessage && course &&
 
         <section className='section-5 my-5'>
           <div className='container'>
