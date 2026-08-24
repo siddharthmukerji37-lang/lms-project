@@ -103,7 +103,7 @@ class HomeController extends Controller
         return response()->json(['status' => 200, 'data' => $courses], 200);
     }
 
-    public function course($id)
+    public function course(Request $request, $id)
     {
         $course = Course::where('id', $id)
             ->withCount('chapters')
@@ -140,6 +140,40 @@ class HomeController extends Controller
             return response()->json(['status' => 404, 'message' => 'Course not found'], 404);
         }
 
+        // Optional auth — resolve the logged-in user from the bearer token (if any)
+        $user = null;
+        if ($request->bearerToken()) {
+            $user = auth('sanctum')->setRequest($request)->user();
+        }
+
+        // Enrolled users (and the course owner / admin) get full access
+        $isEnrolled = false;
+        if ($user) {
+            if ($user->role === 'admin' || $course->user_id == $user->id) {
+                $isEnrolled = true;
+            } else {
+                $isEnrolled = Enrollment::where([
+                    'user_id'   => $user->id,
+                    'course_id' => $course->id,
+                ])->exists();
+            }
+        }
+
+        // Not bought yet → only the introduction (free preview) video stays watchable.
+        // Paid lessons keep their titles/durations but their video URLs are stripped.
+        if (!$isEnrolled) {
+            foreach ($course->chapters as $chapter) {
+                foreach ($chapter->lessons as $lesson) {
+                    if ($lesson->is_free_preview === 'yes') {
+                        $lesson->is_locked = false;
+                    } else {
+                        $lesson->makeHidden(['video', 'video_url']); // strip video sources
+                        $lesson->is_locked = true;
+                    }
+                }
+            }
+        }
+
         $totalDuration = $course->chapters->sum('lessons_sum_duration');
         $totalLessons  = $course->chapters->sum('lessons_count');
 
@@ -149,7 +183,11 @@ class HomeController extends Controller
             ? number_format(($course->reviews_sum_rating / $course->reviews_count), 1)
             : "0.0";
 
-        return response()->json(['status' => 200, 'data' => $course], 200);
+        return response()->json([
+            'status'      => 200,
+            'data'        => $course,
+            'is_enrolled' => $isEnrolled,
+        ], 200);
     }
 
     public function enroll(Request $request)

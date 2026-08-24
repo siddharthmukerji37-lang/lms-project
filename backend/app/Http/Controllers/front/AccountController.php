@@ -26,8 +26,10 @@ class AccountController extends Controller
         $validator = Validator::make($request->all(), [
             'name'     => 'required|min:3',
             'email'    => 'required|email|unique:users',
-            'password' => 'required|min:6',
+            'password' => ['required', 'min:6', 'regex:/^(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$/'],
             'role'     => 'nullable|in:student,teacher',
+        ], [
+            'password.regex' => 'Password must contain at least 1 number and 1 special character.',
         ]);
 
         if ($validator->fails()) {
@@ -291,7 +293,9 @@ class AccountController extends Controller
         $user      = User::find($request->user()->id); // fixed: lowercase user()
         $validator = Validator::make($request->all(), [
             'old_password' => 'required',
-            'new_password' => 'required|min:6',
+            'new_password' => ['required', 'min:6', 'regex:/^(?=.*[0-9])(?=.*[^A-Za-z0-9]).+$/'],
+        ], [
+            'new_password.regex' => 'Password must contain at least 1 number and 1 special character.',
         ]);
         if ($validator->fails()) {
             return response()->json(['status' => 400, 'errors' => $validator->errors()], 400);

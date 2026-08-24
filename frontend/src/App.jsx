@@ -4,6 +4,7 @@ import Home from './components/pages/Home'
 import Detail from './components/pages/Detail'
 import Login from './components/pages/Login'
 import Register from './components/pages/Register'
+import GoogleCallback from './components/pages/GoogleCallback'
 import MyCourses from './components/pages/account/MyCourses'
 import WatchCourse from './components/pages/account/WatchCourse'
 import ChangePassword from './components/pages/account/ChangePassword'
@@ -33,6 +34,7 @@ function App() {
           <Route path='/detail/:id' element={<Detail />} />
           <Route path='/account/login' element={<Login />} />
           <Route path='/account/register' element={<Register />} />
+          <Route path='/account/google/callback' element={<GoogleCallback />} />
           <Route path='/account/my-courses' element={<MyCourses />} />
           
           <Route path='/account/my-learning' element={

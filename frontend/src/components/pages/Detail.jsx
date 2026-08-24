@@ -16,6 +16,7 @@ const Detail = () => {
   const [loading, setLoading] = useState(true)
   const [course, setCourse] = useState(null)
   const [freeLesson, setFreeLesson] = useState(null)
+  const [enrolled, setEnrolled] = useState(false)
   const [openChapter, setOpenChapter] = useState(0)
   const params = useParams();
   const navigate = useNavigate();
@@ -30,12 +31,20 @@ const Detail = () => {
 
   const fetchCourse = async () => {
     setLoading(true)
+    const token = getToken();
     await fetch(`${apiUrl}/fetch-course/${params.id}`, {
       method: 'GET',
-      headers: { 'Content-type': 'application/json', 'Accept': 'application/json' }
+      headers: {
+        'Content-type': 'application/json',
+        'Accept': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      }
     }).then(res => res.json()).then(result => {
       setLoading(false)
-      if (result.status == 200) setCourse(result.data)
+      if (result.status == 200) {
+        setCourse(result.data)
+        setEnrolled(!!result.is_enrolled)
+      }
     })
   }
 
@@ -237,7 +246,16 @@ const Detail = () => {
                                   <div style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#334155' }}>
                                     <LuMonitorPlay style={{ color: '#94a3b8', fontSize: 15, flexShrink: 0 }} />
                                     <span>{lesson?.title}</span>
-                                    {lesson.is_free_preview === 'yes' && (
+                                    {enrolled ? (
+                                      <button
+                                        onClick={() => navigate(`/account/watch-course/${course.id}`)}
+                                        style={{
+                                          background: '#d1fae5', color: '#059669', border: 'none',
+                                          borderRadius: 20, padding: '2px 10px', fontSize: 11,
+                                          fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                                        }}
+                                      >▶ Watch</button>
+                                    ) : lesson.is_free_preview === 'yes' ? (
                                       <button
                                         onClick={() => handleShow(lesson)}
                                         style={{
@@ -246,6 +264,15 @@ const Detail = () => {
                                           fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
                                         }}
                                       >Preview</button>
+                                    ) : (
+                                      <button
+                                        onClick={() => toast.error('🔒 Enroll in this course to unlock this lesson')}
+                                        style={{
+                                          background: '#f1f5f9', color: '#94a3b8', border: 'none',
+                                          borderRadius: 20, padding: '2px 10px', fontSize: 11,
+                                          fontWeight: 700, cursor: 'not-allowed', fontFamily: 'inherit',
+                                        }}
+                                      >🔒 Locked</button>
                                     )}
                                   </div>
                                   <span style={{ fontSize: 12, color: '#94a3b8', flexShrink: 0, marginLeft: 12 }}>
@@ -333,13 +360,23 @@ const Detail = () => {
                     </div>
 
                     {/* CTA Button */}
-                    <button
-                      onClick={() => enrollCourse()}
-                      className="btn btn-primary btn-lg btn-w100"
-                      style={{ marginBottom: 12 }}
-                    >
-                      {isFree ? '🎓 Enroll for Free' : `💳 Buy Now — $${course.price}`}
-                    </button>
+                    {enrolled ? (
+                      <button
+                        onClick={() => navigate(`/account/watch-course/${course.id}`)}
+                        className="btn btn-primary btn-lg btn-w100"
+                        style={{ marginBottom: 12 }}
+                      >
+                        ▶ Go to Course
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => enrollCourse()}
+                        className="btn btn-primary btn-lg btn-w100"
+                        style={{ marginBottom: 12 }}
+                      >
+                        {isFree ? '🎓 Enroll for Free' : `💳 Buy Now — $${course.price}`}
+                      </button>
+                    )}
 
                     <p style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', margin: '0 0 20px' }}>
                       30-day money-back guarantee

@@ -10,6 +10,7 @@ use App\Http\Controllers\admin\UserController as AdminUserController;
 use App\Http\Controllers\front\AccountController;
 use App\Http\Controllers\front\ChapterController;
 use App\Http\Controllers\front\CourseController;
+use App\Http\Controllers\front\GoogleAuthController;
 use App\Http\Controllers\front\HomeController;
 use App\Http\Controllers\front\LessonController;
 use App\Http\Controllers\front\OutcomeController;
@@ -31,6 +32,10 @@ Route::get('/fetch-levels',           [HomeController::class, 'fetchLevels']);
 Route::get('/fetch-languages',        [HomeController::class, 'fetchLanguages']);
 Route::get('/fetch-course/{id}',      [HomeController::class, 'course']);
 Route::get('/payment/zip/callback',   [PaymentController::class, 'zipCallback']);
+
+// ─── Google OAuth ─────────────────────────────────────────────────────────────
+Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect']);
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
 
 // ─── Authenticated (any role) ──────────────────────────────────────────────────
 Route::middleware(['auth:sanctum'])->group(function () {

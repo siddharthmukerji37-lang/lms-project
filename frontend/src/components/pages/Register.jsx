@@ -130,7 +130,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
-import { apiUrl } from '../common/Config';
+import { apiUrl, passwordRules } from '../common/Config';
+import PasswordInput from '../common/PasswordInput';
 import '../../assets/Login.scss';
 
 function Register() {
@@ -320,17 +321,10 @@ function Register() {
               <div className="form-group">
                 <label>Password</label>
 
-                <input
-                  type="password"
-                  placeholder="Min 6 characters"
-                  {...register('password', {
-                    required: 'Password is required',
-                    minLength: {
-                      value: 6,
-                      message: 'Minimum 6 characters'
-                    }
-                  })}
+                <PasswordInput
+                  placeholder="Min 6 chars, 1 number & 1 special character"
                   className={errors.password ? 'error' : ''}
+                  {...register('password', passwordRules)}
                 />
 
                 {errors.password && (

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from "react";
+import { setToken } from "../common/Config";
 
 export const AuthContext = createContext();
 
@@ -8,11 +9,13 @@ export const AuthProvider = ({ children }) => {
 
   const login = (data) => {
     localStorage.setItem('userInfoLms', JSON.stringify(data));
+    setToken(data.token);
     setUser(data);
   };
 
   const logout = () => {
     localStorage.removeItem('userInfoLms');
+    setToken(null);
     setUser(null);
   };
 

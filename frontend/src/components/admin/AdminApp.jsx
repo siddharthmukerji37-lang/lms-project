@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback, createContext, useContext, useRef } from "react";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/Auth";
 
 const AdminAuthContext = createContext();
 const useAdminAuth = () => useContext(AdminAuthContext);
@@ -234,78 +236,6 @@ const FilterTab = ({ label, active, onClick, count, color }) => (
     )}
   </button>
 );
-
-// ─── LOGIN ────────────────────────────────────────────────────────────────────
-const LoginPage = () => {
-  const { login } = useAdminAuth();
-  const [form, setForm] = useState({ email:"", password:"" });
-  const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const submit = async () => {
-    setErr(""); setLoading(true);
-    try {
-      const d = await api("/login", { method:"POST", body:JSON.stringify(form) });
-      if (d.role !== "admin") { setErr("You do not have admin access."); return; }
-      login(d);
-    } catch(e) {
-      setErr(e.message || "Invalid credentials.");
-    } finally { setLoading(false); }
-  };
-
-  return (
-    <div style={{
-      minHeight:"100vh",
-      background:"linear-gradient(135deg,#0f172a 0%,#1e1b4b 60%,#0f172a 100%)",
-      display:"flex", alignItems:"center", justifyContent:"center",
-      fontFamily:"'DM Sans',sans-serif",
-    }}>
-      <div style={{
-        width:400, background:"rgba(255,255,255,.06)",
-        border:"1px solid rgba(255,255,255,.12)", backdropFilter:"blur(24px)",
-        borderRadius:20, padding:"44px 38px", animation:"lms-fadein .35s",
-        boxShadow:"0 30px 80px rgba(0,0,0,.35)",
-      }}>
-        <div style={{
-          width:48, height:48, background:"linear-gradient(135deg,#6366f1,#8b5cf6)",
-          borderRadius:12, display:"flex", alignItems:"center",
-          justifyContent:"center", fontSize:22, marginBottom:22,
-        }}>🎓</div>
-        <h1 style={{ color:"#fff", fontSize:24, fontWeight:700, marginBottom:4 }}>LMS Admin</h1>
-        <p style={{ color:"#94a3b8", fontSize:14, marginBottom:28 }}>Sign in to manage your platform</p>
-        {err && (
-          <div style={{
-            background:"rgba(239,68,68,.15)", border:"1px solid rgba(239,68,68,.3)",
-            color:"#fca5a5", padding:"9px 13px", borderRadius:8, fontSize:13, marginBottom:14,
-          }}>{err}</div>
-        )}
-        {[["email","email","admin@lms.com"],["password","password","••••••••"]].map(([k,t,ph]) => (
-          <div key={k} style={{ marginBottom:14 }}>
-            <label style={{ display:"block", color:"#94a3b8", fontSize:13, marginBottom:5 }}>
-              {k.charAt(0).toUpperCase()+k.slice(1)}
-            </label>
-            <input type={t} placeholder={ph} value={form[k]}
-              onChange={e => setForm({...form,[k]:e.target.value})}
-              onKeyDown={e => e.key==="Enter" && submit()}
-              style={{
-                width:"100%", background:"rgba(255,255,255,.08)",
-                border:"1px solid rgba(255,255,255,.15)", borderRadius:9,
-                padding:"11px 13px", color:"#fff", fontSize:14,
-                outline:"none", boxSizing:"border-box", fontFamily:"inherit",
-              }}
-            />
-          </div>
-        ))}
-        <button onClick={submit} disabled={loading} style={{
-          width:"100%", background:"linear-gradient(135deg,#6366f1,#8b5cf6)",
-          color:"#fff", border:"none", padding:13, borderRadius:9,
-          fontWeight:700, fontSize:15, cursor:"pointer", marginTop:6,
-          opacity:loading?.7:1, fontFamily:"inherit",
-        }}>{loading?"Signing in…":"Sign In"}</button>
-      </div>
-    </div>
-  );
-};
 
 // ─── SIDEBAR ──────────────────────────────────────────────────────────────────
 const NAV = [
@@ -1430,7 +1360,7 @@ const AdminPanel = () => {
   const [collapsed, setCollapsed] = useState(false);
   const [pendingReviews, setPendingReviews] = useState(0);
 
-  if (!admin || admin.role !== "admin") return <LoginPage/>;
+  if (!admin || admin.role !== "admin") return <Navigate to="/account/login" replace />;
 
   const pageTitle = NAV.find(n => n.id === active);
 
@@ -1522,13 +1452,11 @@ const AdminPanel = () => {
 };
 
 // ─── Root ─────────────────────────────────────────────────────────────────────
+// Shares the same session as the main site (single login page for all roles).
 export default function AdminApp() {
-  const raw = localStorage.getItem("adminInfoLms");
-  const [admin, setAdmin] = useState(raw ? JSON.parse(raw) : null);
-  const login  = d => { localStorage.setItem("adminInfoLms", JSON.stringify(d)); setAdmin(d); };
-  const logout = () => { localStorage.removeItem("adminInfoLms"); setAdmin(null); };
+  const { user, logout } = useAuth();
   return (
-    <AdminAuthContext.Provider value={{ admin, login, logout }}>
+    <AdminAuthContext.Provider value={{ admin: user, logout }}>
       <AdminPanel/>
     </AdminAuthContext.Provider>
   );

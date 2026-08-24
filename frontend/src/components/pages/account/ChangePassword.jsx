@@ -3,9 +3,10 @@ import Layout from '../../common/Layout'
 import { Link } from 'react-router-dom'
 import UserSidebar from '../../common/UserSidebar'
 import { useForm } from 'react-hook-form'
-import { apiUrl, token } from '../../common/Config'
+import { apiUrl, token, passwordRules } from '../../common/Config'
 import toast from 'react-hot-toast'
 import Loading from '../../common/Loading'
+import PasswordInput from '../../common/PasswordInput'
 
 function ChangePassword() {
 
@@ -72,11 +73,10 @@ function ChangePassword() {
                       <form onSubmit={handleSubmit(onSubmit)} >
                         <div className="mb-3">
                           <label className='form-lebel' htmlFor="">Old Password</label>
-                          <input type='password'
+                          <PasswordInput
                             {
                             ...register('old_password', {
-                              required: 'The New Password field is required.',
-                              minLength: { value: 5, message: 'Password must be at least 5 characters.' }
+                              required: 'The Old Password field is required.'
                             })
                             }
                             className={`form-control ${errors.old_password && 'is-invalid'}`}
@@ -88,15 +88,12 @@ function ChangePassword() {
 
                         <div className="mb-3">
                           <label className='form-lebel' htmlFor="">New Password</label>
-                          <input type='password'
+                          <PasswordInput
                             {
-                            ...register('new_password', {         
-                              required: 'The New Password field is required.',
-                              minLength: { value: 5, message: 'Password must be at least 5 characters.' }
-                            })
+                            ...register('new_password', passwordRules)
                             }
                             className={`form-control ${errors.new_password && 'is-invalid'}`}
-                            placeholder='New Password' />
+                            placeholder='Min 6 chars, 1 number & 1 special character' />
                           {
                             errors.new_password && <p className='invalid-feedback'>{errors.new_password?.message}</p>
                           }
@@ -104,9 +101,9 @@ function ChangePassword() {
 
                         <div className="mb-3">
                           <label className='form-lebel' htmlFor="">confirm Password</label>
-                          <input type='password'
+                          <PasswordInput
                             {
-                            ...register('confirm_password', {     
+                            ...register('confirm_password', {
                               required: 'Please confirm your password.',
                               validate: (value, formValues) =>
                                 value === formValues.new_password || 'Passwords do not match.'

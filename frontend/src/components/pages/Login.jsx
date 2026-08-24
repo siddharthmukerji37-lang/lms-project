@@ -90,12 +90,13 @@
 // export default Login;
 
 
-import { useContext, useState } from 'react';
+import { useContext, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { AuthContext } from '../context/Auth';
 import { apiUrl } from '../common/Config';
+import PasswordInput from '../common/PasswordInput';
 import '../../assets/Login.scss';
 
 function Login() {
@@ -109,6 +110,20 @@ function Login() {
   } = useForm();
 
   const [loading, setLoading] = useState(false);
+
+  // Surface errors coming back from the Google OAuth callback
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('google') === 'error') {
+      toast.error('Google sign-in failed. Please try again.');
+    } else if (params.get('google') === 'suspended') {
+      toast.error('Your account has been suspended. Please contact support.');
+    }
+  }, []);
+
+  const handleGoogleLogin = () => {
+    window.location.href = `${apiUrl}/auth/google/redirect`;
+  };
 
   const onSubmit = async (data) => {
     setLoading(true);
@@ -228,8 +243,7 @@ function Login() {
               <div className="form-group">
                 <label>Password</label>
 
-                <input
-                  type="password"
+                <PasswordInput
                   placeholder="••••••••"
                   {...register('password', {
                     required: 'Password is required'
@@ -262,6 +276,7 @@ function Login() {
               <button
                 type="button"
                 className="google-btn"
+                onClick={handleGoogleLogin}
               >
                 Sign in with Google
               </button>
